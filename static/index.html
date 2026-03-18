@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Умный Тренажер ЕГЭ</title>
+    <link rel="stylesheet" href="style.css?v=999">
+</head>
+<body>
+
+<div class="container">
+    <h2 id="main-title">Тренажер ЕГЭ</h2>
+    
+    <!-- ЭКРАН 1: Вход / Регистрация -->
+    <div id="auth-screen">
+        <h3 id="auth-title">Вход в систему</h3>
+        <input type="text" id="username" placeholder="Логин (например, ivan)">
+        <input type="password" id="password" placeholder="Пароль">
+        <br>
+        <button id="auth-btn" onclick="authenticate('login')">Войти</button>
+        <div id="auth-error" class="error-text"></div>
+        <span class="auth-toggle" id="auth-toggle" onclick="toggleAuthMode()">Нет аккаунта? Зарегистрироваться</span>
+    </div>
+
+    <!-- ЭКРАН 2: Выбор предмета -->
+    <div id="subject-screen" class="hidden">
+        <h3>Выберите предмет</h3>
+        <div class="subject-grid" id="subjects-container">
+            <!-- Подгрузится из БД -->
+        </div>
+        <!-- КНОПКА ВЫХОДА -->
+        <div style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 15px;">
+            <button class="btn-secondary" style="background: #dc3545; width: 100%;" onclick="logout()">🚪 Выйти из аккаунта</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 3: Дашборд (Темы) -->
+    <div id="dashboard-screen" class="hidden">
+        <h3 id="dashboard-title">Прогресс</h3>
+        <p style="font-size: 14px; color: #666;">Выберите темы галочками или доверьтесь алгоритму.</p>
+        
+        <div class="topics-list" id="topics-container"></div>
+
+        <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 10px;">
+            <button onclick="startSession('specific')" class="btn-secondary">Решать выбранные темы</button>
+            <button onclick="startSession('random')" class="btn-secondary">Случайные задания</button>
+            <button onclick="startSession('smart')" class="btn-smart">🔥 Умная тренировка</button>
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button class="btn-secondary" style="flex: 1; background: #ccc; color: #333;" onclick="goBackToSubjects()">← К предметам</button>
+                <button class="btn-secondary" style="flex: 1; background: #dc3545;" onclick="logout()">🚪 Выйти</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 4: Решение задачи -->
+    <div id="task-screen" class="hidden">
+        <div class="topic-badge" id="topic-name">Тема: </div>
+        <div id="question-text">Загрузка задачи...</div>
+        
+        <input type="text" id="answer-input" placeholder="Ваш ответ...">
+        <br>
+        <button onclick="submitAnswer()">Ответить</button>
+        
+        <div id="feedback"></div>
+        
+        <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+            <button id="next-btn" class="hidden btn-smart" onclick="loadTask()">Следующая задача</button>
+            <button class="btn-secondary" onclick="loadDashboard()">Завершить тренировку</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentUserId = null;
+    let currentSubjectId = null;
+    let currentTaskId = null;
+    let activeMode = 'smart';
+    let activeTopics = '';
+    let isLoginMode = true;
+
+    function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+        document.getElementById('auth-title').innerText = isLoginMode ? "Вход в систему" : "Регистрация";
+        document.getElementById('auth-btn').innerText = isLoginMode ? "Войти" : "Создать аккаунт";
+        document.getElementById('auth-toggle').innerText = isLoginMode ? "Нет аккаунта? Зарегистрироваться" : "Уже есть аккаунт? Войти";
+        document.getElementById('auth-error').innerText = "";
+    }
+
+    async function authenticate(action) {
+        const endpoint = isLoginMode ? 'login' : 'register';
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+        
+        if (!user || !pass) {
+            document.getElementById('auth-error').innerText = "Введите логин и пароль!";
+            return;
+        }
+
+        try {
+            const res = await fetch(`/${endpoint}`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username: user, password: pass})
+            });
+            
+            const data = await res.json();
+            
+            if (!res.ok) {
+                document.getElementById('auth-error').innerText = data.detail || "Ошибка!";
+                return;
+            }
+
+            currentUserId = data.user_id;
+            document.getElementById('auth-screen').classList.add('hidden');
+            loadSubjects();
+        } catch (e) {
+            document.getElementById('auth-error').innerText = "Сервер недоступен.";
+        }
+    }
+
+    // НОВАЯ ФУНКЦИЯ: Выход из аккаунта
+    function logout() {
+        // 1. Очищаем данные текущего пользователя
+        currentUserId = null;
+        currentSubjectId = null;
+        currentTaskId = null;
+        
+        // 2. Очищаем поля ввода
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        document.getElementById('auth-error').innerText = '';
+        
+        // 3. Возвращаем интерфейс в состояние "Вход"
+        isLoginMode = false; 
+        toggleAuthMode(); // Переключит на "Вход в систему"
+        
+        // 4. Скрываем все экраны и показываем экран авторизации
+        document.getElementById('subject-screen').classList.add('hidden');
+        document.getElementById('dashboard-screen').classList.add('hidden');
+        document.getElementById('task-screen').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        
+        document.getElementById('main-title').innerText = "Тренажер ЕГЭ";
+    }
+
+    async function loadSubjects() {
+        document.getElementById('dashboard-screen').classList.add('hidden');
+        document.getElementById('subject-screen').classList.remove('hidden');
+        document.getElementById('main-title').innerText = "Выбор предмета";
+
+        const res = await fetch('/subjects');
+        const subjects = await res.json();
+        
+        const container = document.getElementById('subjects-container');
+        container.innerHTML = '';
+        
+        subjects.forEach(sub => {
+            container.innerHTML += `<div class="subject-card" onclick="selectSubject(${sub.id}, '${sub.name}')">${sub.name}</div>`;
+        });
+    }
+
+    function selectSubject(id, name) {
+        currentSubjectId = id;
+        document.getElementById('main-title').innerText = `Тренажер: ${name}`;
+        loadDashboard();
+    }
+    
+    function goBackToSubjects() {
+        loadSubjects();
+    }
+
+    async function loadDashboard() {
+        document.getElementById('subject-screen').classList.add('hidden');
+        document.getElementById('task-screen').classList.add('hidden');
+        document.getElementById('dashboard-screen').classList.remove('hidden');
+        
+        const res = await fetch(`/stats/${currentUserId}?subject_id=${currentSubjectId}`);
+        const stats = await res.json();
+        
+        const container = document.getElementById('topics-container');
+        container.innerHTML = '';
+
+        stats.forEach(topic => {
+            let statClass = 'stat-none';
+            let statText = '0%';
+            if (topic.total_attempts > 0) {
+                statText = `${topic.success_rate}%`;
+                if (topic.success_rate >= 80) statClass = 'stat-good';
+                else if (topic.success_rate >= 40) statClass = 'stat-mid';
+                else statClass = 'stat-bad';
+            }
+            container.innerHTML += `
+                <div class="topic-item">
+                    <label class="topic-label">
+                        <input type="checkbox" class="topic-checkbox" value="${topic.topic_id}">
+                        ${topic.name}
+                    </label>
+                    <div class="topic-stat ${statClass}">${statText}</div>
+                </div>`;
+        });
+    }
+
+    function startSession(mode) {
+        activeMode = mode;
+        if (mode === 'specific') {
+            const checkboxes = document.querySelectorAll('.topic-checkbox:checked');
+            const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+            if (selectedIds.length === 0) return alert("Выберите хотя бы одну тему!");
+            activeTopics = selectedIds.join(',');
+        } else activeTopics = '';
+
+        document.getElementById('dashboard-screen').classList.add('hidden');
+        document.getElementById('task-screen').classList.remove('hidden');
+        loadTask();
+    }
+
+    async function loadTask() {
+        document.getElementById('feedback').innerHTML = '';
+        document.getElementById('answer-input').value = '';
+        document.getElementById('next-btn').classList.add('hidden');
+        document.getElementById('question-text').innerText = "Подбираем задачу...";
+
+        const res = await fetch(`/task/${currentUserId}?subject_id=${currentSubjectId}&mode=${activeMode}&topic_ids=${activeTopics}`);
+        const task = await res.json();
+        
+        currentTaskId = task.id;
+        document.getElementById('topic-name').innerText = `Тема: ${task.topic_name}`;
+        document.getElementById('question-text').innerText = task.question_text;
+    }
+
+    async function submitAnswer() {
+        const answer = document.getElementById('answer-input').value;
+        if (!answer) return alert("Введите ответ!");
+
+        const res = await fetch('/answer', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user_id: currentUserId, task_id: currentTaskId, answer: answer })
+        });
+        const data = await res.json();
+        
+        const feedbackEl = document.getElementById('feedback');
+        if (data.is_correct) {
+            feedbackEl.innerText = "Правильно! Молодец!";
+            feedbackEl.className = "correct";
+        } else {
+            feedbackEl.innerText = `Ошибка. Правильный ответ: ${data.correct_answer}`;
+            feedbackEl.className = "incorrect";
+        }
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>

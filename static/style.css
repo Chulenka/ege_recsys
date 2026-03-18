@@ -1,0 +1,47 @@
+/* Базовые стили */
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 30px 10px; margin: 0; box-sizing: border-box; }
+.container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); width: 100%; max-width: 650px; text-align: center; }
+h2, h3 { color: #2c3e50; }
+
+/* Поля ввода */
+input[type="text"], input[type="password"] { padding: 12px; width: 80%; margin: 15px 0; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; transition: border 0.3s; box-sizing: border-box; }
+input:focus { border-color: #007bff; outline: none; }
+
+/* Кнопки */
+button { padding: 12px 25px; background: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.2s; margin: 5px; }
+button:hover { background: #0056b3; transform: translateY(-1px); }
+.btn-secondary { background: #82a9ca; }
+.btn-secondary:hover { background: #82a4be; }
+.btn-smart { background: #6f42c1; }
+.btn-smart:hover { background: #59339d; }
+
+/* Скрытие экранов */
+.hidden { display: none !important; }
+
+/* Экраны регистрации и предметов */
+.auth-toggle { font-size: 14px; color: #007bff; cursor: pointer; text-decoration: underline; margin-top: 15px; display: inline-block; }
+.error-text { color: #dc3545; font-size: 14px; margin-top: 10px; font-weight: bold; }
+.subject-grid { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+.subject-card { background: #f8f9fa; border: 2px solid #e9ecef; border-radius: 10px; padding: 20px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; color: #2c3e50; }
+.subject-card:hover { background: #007bff; color: white; border-color: #007bff; transform: translateY(-3px); }
+
+/* Дашборд (Темы и проценты) */
+.topics-list { text-align: left; margin: 20px 0; max-height: 300px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 8px; }
+.topic-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+.topic-item:last-child { border-bottom: none; }
+.topic-label { display: flex; align-items: center; cursor: pointer; width: 75%; font-size: 15px;}
+.topic-label input { margin-right: 10px; width: auto; transform: scale(1.2); }
+.topic-stat { font-weight: bold; font-size: 14px; color: #fff; padding: 3px 8px; border-radius: 12px; width: 45px; text-align: center;}
+
+/* Цвета процентов */
+.stat-good { background: #28a745; } 
+.stat-mid { background: #ffc107; color: #333; } 
+.stat-bad { background: #dc3545; } 
+.stat-none { background: #ced4da; color: #495057; } 
+
+/* Экран задачи */
+#question-text { font-size: 18px; text-align: left; background: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #007bff; white-space: pre-wrap; overflow-wrap: break-word; word-wrap: break-word; max-height: 400px; overflow-y: auto; width: 100%; box-sizing: border-box; line-height: 1.6; }
+.topic-badge { background: #e9ecef; padding: 6px 12px; border-radius: 20px; font-size: 14px; color: #495057; display: inline-block; margin-bottom: 10px; font-weight: 600; }
+#feedback { margin-top: 20px; font-weight: bold; font-size: 18px; }
+.correct { color: #28a745; }
+.incorrect { color: #dc3545; }
